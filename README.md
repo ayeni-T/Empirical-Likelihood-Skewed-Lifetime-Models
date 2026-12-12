@@ -1,145 +1,130 @@
-# Empirical Likelihood Inference for Skewed Lifetime Models
+# Jackknife Empirical Likelihood Inference for the QTEG Distribution
 
-## A Jackknife Approach for the QTEG Distribution
+Code and saved results for the paper
 
-**Authors:** Taiwo Michael Ayeni and Yichuan Zhao
-**Affiliation:** Department of Mathematics and Statistics, Georgia State University
-**Year:** 2026
-
-## Paper
+> **Jackknife Empirical Likelihood Inference for the Quadratic-Transformed Exponential-Gamma Distribution: Parameters, Survival Probabilities and Model Misspecification**
+> Taiwo Michael Ayeni and Yichuan Zhao
+> Department of Mathematics and Statistics, Georgia State University
 
 | Field | Details |
 |---|---|
-| Title | Empirical Likelihood Inference for Skewed Lifetime Models: A Jackknife Approach for the QTEG Distribution |
-| Authors | Taiwo Michael Ayeni and Yichuan Zhao |
 | Status | Manuscript in preparation |
-| Journal | To be announced upon acceptance |
-| DOI | To be added upon publication |
-| Preprint | To be added |
-
-*This repository will be updated with the journal link and DOI upon acceptance and publication.*
+| Journal | To be added on acceptance |
+| DOI | To be added on publication |
 
 ## Overview
 
-This repository contains the simulation and real-data analysis code for a paper
-developing Jackknife Empirical Likelihood (JEL), Balanced Adjusted JEL (BAJEL),
-and a new Variance-Calibrated JEL (VCJEL) for inference on the parameters and
-survival function of the QTEG distribution. BAJEL corrects the small-sample
-under-coverage of standard JEL for the shape and rate parameters; VCJEL
-addresses the milder over-coverage of JEL for the survival function, a setting
-in which BAJEL is not effective. The simulation study was conducted on the
-Georgia State University ARCTIC HPC cluster.
+The paper develops jackknife empirical likelihood (JEL) procedures for marginal and joint inference on the parameters of the Quadratic-Transformed Exponential-Gamma (QTEG) distribution, and for inference on its survival probabilities. The procedures are standard JEL, balanced augmented JEL (BAJEL), variance-calibrated JEL (VCJEL), their log-scale versions, and tail-matched log–log intervals for survival probabilities. They are compared with Wald, profile likelihood, profile empirical likelihood and bootstrap intervals in eleven simulation designs, four of them misspecified, and applied to four real datasets.
 
-## Repository Structure
+This repository contains every script used for the numerical results, together with the saved output from which the tables and figures were produced. The simulations were run on the Georgia State University ARCTIC cluster (SLURM, one core per task, single-threaded linear algebra).
+
+## Repository structure
 
 ```
-├── QTEG_JEL_Arctic_v6.py          # Main simulation and real-data analysis script
-├── QTEG_JEL_plot_results_v6.py    # Figure generation script — paper + supplementary
-├── qteg_jel_array_v6.sh           # SLURM job array script for HPC execution
-└── README.md                      # This file
+code/
+  1_main_study_v9/                    main simulation (Sc. 1-9) and real-data analysis
+    QTEG_JEL_Arctic_v9.py             simulation, real-data analysis, bootstrap goodness-of-fit tests
+    qteg_jel_array_v9.sh              SLURM array, 54 blocks (9 designs x 6 sample sizes)
+    QTEG_JEL_sens_ll_v9.py            sensitivity to the augmentation constant s and the VCJEL floor
+    qteg_sens_ll_v9.sh                SLURM array for the sensitivity run
+    QTEG_JEL_plot_results_v9.py       Figures 1 and 2 of the paper
+    extract_block_cpu.py              CPU model and run time per block, for the timing table
+  2_misspecification_and_comparators/ additional designs, comparator methods and interval scores
+    QTEG_JEL_Arctic_v10.py            Sc. 6, 7, 10, 11, with coverage of the actual survival probability
+    qteg_jel_array_v10.sh             SLURM array, 24 blocks
+    polygon_check_v10.py              joint-region area with 36, 72 and 144 boundary points
+    QTEG_JEL_compare_v11.py           comparator study (profile LR, profile EL, bootstrap, ...)
+    qteg_compare_array_v11.sh         SLURM array, 44 blocks
+    QTEG_JEL_compare_analysis_v11.py  comparator tables and coverage figures (supplement)
+    QTEG_JEL_realdata_compare_v11.py  comparator and Clopper-Pearson intervals for the four datasets
+    QTEG_JEL_iscore_v11.py            interval scores and one-sided miss rates
+    qteg_iscore_array_v11.sh          SLURM array, 66 blocks
+    merge_iscore_v11.py               merges the interval-score blocks
+  3_tables/
+    make_tables_v11.py                coverage, length, joint-region, timing and real-data tables
+    make_iscore_tables_v11.py         interval-score and one-sided miss-rate tables
+saved_results/                        merged output used for the paper (see below)
 ```
+
+All scripts in `2_misspecification_and_comparators/` import `QTEG_JEL_Arctic_v10.py`, so they must be run from that folder. `QTEG_JEL_Arctic_v10.py` extends the v9 code with the new designs and the actual-survival targets; with the same seeds it reproduces the v9 results for Sc. 6 and 7 exactly.
 
 ## Requirements
 
-- Python 3.8+
-- numpy
-- scipy
-- pandas
-- matplotlib
+Python 3 with numpy, scipy, pandas and matplotlib:
 
 ```
-pip install numpy scipy pandas matplotlib
+pip install -r requirements.txt
 ```
 
-## Usage
+## Reproducing the results
 
-### 1. Run Simulation (HPC / SLURM)
+Every replication uses the seed `[20261027, scenario, n, replication]`, so all scripts analyse identical datasets. Each block runs 5,000 replications for one design and one sample size. Before submitting the SLURM scripts, set `--account` and `--partition` for your cluster and, if needed, the conda environment (`QTEG_ENV`) and the `module load` line. Every Python script also runs without SLURM, for example `python QTEG_JEL_Arctic_v9.py --block 7`, and `--list` shows the design and sample size of each block.
 
-Submit the 36-block SLURM array job:
-
-```
-sbatch qteg_jel_array_v6.sh
-```
-
-### 2. Merge Results
-
-After all 36 blocks complete:
+Main study (from `code/1_main_study_v9/`, about 60 CPU hours in total):
 
 ```
-python QTEG_JEL_Arctic_v6.py --merge
+sbatch qteg_jel_array_v9.sh
+sbatch qteg_sens_ll_v9.sh
+python QTEG_JEL_Arctic_v9.py --merge
+python QTEG_JEL_Arctic_v9.py --realdata
+python QTEG_JEL_sens_ll_v9.py --merge
+python extract_block_cpu.py logs results
+python QTEG_JEL_plot_results_v9.py --paper
 ```
 
-### 3. Real Data Analysis
+Additional designs, comparators and interval scores (from `code/2_misspecification_and_comparators/`; the comparator blocks take about 2-3 hours each):
 
 ```
-python QTEG_JEL_Arctic_v6.py --realdata
+sbatch qteg_jel_array_v10.sh
+sbatch qteg_compare_array_v11.sh
+sbatch qteg_iscore_array_v11.sh
+python QTEG_JEL_Arctic_v10.py --merge
+python QTEG_JEL_compare_analysis_v11.py
+python QTEG_JEL_realdata_compare_v11.py
+python merge_iscore_v11.py results
 ```
 
-### 4. Generate Figures
+Tables (from `code/3_tables/`), using the saved output or a new run:
 
 ```
-python QTEG_JEL_plot_results_v6.py
+python make_tables_v11.py ../../saved_results tables
+python make_iscore_tables_v11.py ../../saved_results tables
 ```
 
-### 5. Test Run (20 replications, block 0)
+Run with the files in `saved_results/`, these two scripts reproduce the corresponding LaTeX tables of the paper and its Supplementary Material exactly. Each script's header lists its options and outputs.
 
-```
-python QTEG_JEL_Arctic_v6.py --test
-```
+## Saved results
 
-## Simulation Design
-
-| Feature | Details |
+| File | Content |
 |---|---|
-| Scenarios | 3 hazard regimes (decreasing, approximately constant, unimodal) |
-| Sample sizes | n = 30, 50, 100, 200 |
-| Nominal levels | 90%, 95%, 99% |
-| Replications | N = 5,000 per configuration |
-| Total blocks | 36 (parallelised via SLURM array) |
-| Methods (α, β) | NA, JEL, BAJEL |
-| Methods (S(t₀)) | NA, JEL, VCJEL |
+| `QTEG_JEL_v9_results.csv` | coverage, average length and region area, Sc. 1-9, three nominal levels |
+| `QTEG_JEL_v10_results.csv` | Sc. 6, 7, 10, 11, including coverage of the actual survival probability (`_pop` columns) |
+| `QTEG_JEL_v9_timing.csv`, `QTEG_JEL_v10_timing.csv`, `QTEG_JEL_v9_block_cpu.csv` | computation times |
+| `QTEG_JEL_v9_sens_ll.csv` | sensitivity to the augmentation constant and the VCJEL floor |
+| `QTEG_JEL_v9_realdata.json` | real-data intervals, diagnostics and goodness-of-fit tests |
+| `QTEG_JEL_v11_compare_summary.csv`, `..._joint.csv`, `..._paired.csv` | comparator study, with paired Monte Carlo standard errors |
+| `QTEG_JEL_v11_realdata_compare.csv` | comparator and Clopper-Pearson intervals for the four datasets |
+| `QTEG_JEL_v11_iscore.csv`, `QTEG_JEL_v11_iscore_summary.csv` | interval scores and one-sided miss rates |
 
-## Real Datasets
+The main-text tables of the paper show selected sample sizes, and some average over Sc. 1-3; the complete results are in the tables produced by the scripts above. Where results are averaged over Sc. 1-3, coverage is the mean of the three coverages and the relative length is the mean of the three scenario-specific ratios of average length to that of the Wald interval (NA).
 
-| Dataset | n | t₀ | Source |
-|---|---|---|---|
-| Bladder cancer remission times | 128 | 4.0 months | Lee & Wang (2003) |
-| Boeing 720 air conditioning failures | 213 | 50.0 hours | Proschan (1963) |
-| Malignant melanoma survival | 205 | 1.5 years | Alizadeh et al. (2017) |
-| Guinea pig survival times | 72 | 1.5 years | Bjerkedal (1960) |
+## Data
 
-All datasets are publicly available from their respective published sources.
+The four datasets are publicly available and are included in `QTEG_JEL_Arctic_v9.py` and `QTEG_JEL_Arctic_v10.py`:
 
-## Methods Summary
-
-| Method | Parameters | Survival S(t₀) |
-|---|---|---|
-| NA (Normal Approximation) | ✓ | ✓ (logit-transformed delta method) |
-| JEL (Jackknife EL) | ✓ | ✓ |
-| BAJEL (Balanced Adjusted JEL) | ✓ | — (persistent over-coverage at small n; not effective for this bounded functional) |
-| VCJEL (Variance-Calibrated JEL) | — | ✓ (addresses JEL's over-coverage via variance-matching calibration) |
+- DS1: bladder cancer remission times, Lee and Wang (2003);
+- DS2: air-conditioning failure intervals of Boeing 720 aircraft, Proschan (1963);
+- DS3: malignant melanoma tumour thickness, Andersen et al. (1993);
+- DS4: survival times of guinea pigs infected with tubercle bacilli, Bjerkedal (1960).
 
 ## Citation
 
-If you use this code, please cite:
+If you use this code, please cite the paper; the full reference will be added on publication.
 
-```bibtex
-@article{AyeniZhao2026,
-  author  = {Ayeni, Taiwo Michael and Zhao, Yichuan},
-  title   = {Empirical Likelihood Inference for Skewed Lifetime Models:
-             A Jackknife Approach for the {QTEG} Distribution},
-  journal = {TBD},
-  note    = {Manuscript in preparation},
-  year    = {2026}
-}
-```
+## Licence
+
+MIT; see [LICENSE](LICENSE).
 
 ## Contact
 
-Taiwo Michael Ayeni — tayeni2@gsu.edu
-Yichuan Zhao (Corresponding Author) — yichuan@gsu.edu
-Department of Mathematics and Statistics, Georgia State University, Atlanta, GA
-
-## License
-
-This code is made available for academic and research purposes.
+Taiwo Michael Ayeni (tayeni2@gsu.edu), Department of Mathematics and Statistics, Georgia State University.
