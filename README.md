@@ -40,9 +40,11 @@ code/
     QTEG_JEL_iscore_v11.py            interval scores and one-sided miss rates
     qteg_iscore_array_v11.sh          SLURM array, 66 blocks
     merge_iscore_v11.py               merges the interval-score blocks
+    QTEG_JEL_variance_ratio_v11.py    variance ratio r = sigma_mod/sigma_tau and implied NA coverage limit
   3_tables/
     make_tables_v11.py                coverage, length, joint-region, timing and real-data tables
     make_iscore_tables_v11.py         interval-score and one-sided miss-rate tables
+    make_variance_ratio_table_v11.py  variance-ratio table (Section 8.3)
 saved_results/                        merged output used for the paper (see below)
 ```
 
@@ -82,16 +84,20 @@ python QTEG_JEL_Arctic_v10.py --merge
 python QTEG_JEL_compare_analysis_v11.py
 python QTEG_JEL_realdata_compare_v11.py
 python merge_iscore_v11.py results
+python QTEG_JEL_variance_ratio_v11.py
 ```
+
+`QTEG_JEL_variance_ratio_v11.py` takes a few seconds; it estimates r from 4,000,000 seeded draws of each misspecified design and reads the simulated NA coverage from `saved_results/QTEG_JEL_v10_results.csv`.
 
 Tables (from `code/3_tables/`), using the saved output or a new run:
 
 ```
 python make_tables_v11.py ../../saved_results tables
 python make_iscore_tables_v11.py ../../saved_results tables
+python make_variance_ratio_table_v11.py ../../saved_results tables
 ```
 
-Run with the files in `saved_results/`, these two scripts reproduce the corresponding LaTeX tables of the paper and its Supplementary Material exactly. Each script's header lists its options and outputs.
+Run with the files in `saved_results/`, these scripts reproduce the corresponding LaTeX tables of the paper and its Supplementary Material exactly. Each script's header lists its options and outputs.
 
 ## Saved results
 
@@ -105,6 +111,7 @@ Run with the files in `saved_results/`, these two scripts reproduce the correspo
 | `QTEG_JEL_v11_compare_summary.csv`, `..._joint.csv`, `..._paired.csv` | comparator study, with paired Monte Carlo standard errors |
 | `QTEG_JEL_v11_realdata_compare.csv` | comparator and Clopper-Pearson intervals for the four datasets |
 | `QTEG_JEL_v11_iscore.csv`, `QTEG_JEL_v11_iscore_summary.csv` | interval scores and one-sided miss rates |
+| `QTEG_JEL_v11_variance_ratio.csv` | variance ratio r, implied limiting NA coverage and simulated NA coverage at n = 200 |
 
 The main-text tables of the paper show selected sample sizes, and some average over Sc. 1-3; the complete results are in the tables produced by the scripts above. Where results are averaged over Sc. 1-3, coverage is the mean of the three coverages and the relative length is the mean of the three scenario-specific ratios of average length to that of the Wald interval (NA).
 
